@@ -479,7 +479,9 @@ def process_item(pipe, item, args, output_dir, rank, device, vae_temporal_scale,
         if args.save_frame_outputs_only or output_video_frames_complete(scene_dir, item):
             return
 
-    rgb_rendered = item["rgb_rendered"].unsqueeze(0).to(device)
+    # Whole-episode inputs stay on the CPU: denoise_to_latents moves rendered frames to the GPU for the VAE encode
+    # and opacity one block at a time, so a GPU copy here only costs memory (~3.6 MB/frame at 640x400).
+    rgb_rendered = item["rgb_rendered"].unsqueeze(0)
     rgb_gt = item["rgb_gt"].unsqueeze(0).to(device) if has_gt else None
     rgb_neighbors = item["rgb_neighbors"].unsqueeze(0)
     if args.max_neighbors_per_encode is None:
@@ -502,7 +504,7 @@ def process_item(pipe, item, args, output_dir, rank, device, vae_temporal_scale,
         if rgb_gt is not None:
             rgb_gt = pad_temporal(rgb_gt, pad_frames, dim=1)
 
-    opacity = item["opacity"].unsqueeze(0).to(device=device, dtype=torch.bfloat16)
+    opacity = item["opacity"].unsqueeze(0).to(dtype=torch.bfloat16)
     if pad_frames > 0:
         opacity = pad_temporal(opacity, pad_frames, dim=1)
 

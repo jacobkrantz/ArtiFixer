@@ -540,6 +540,7 @@ def process_item(pipe, item, args, output_dir, rank, device, vae_temporal_scale,
     }
 
     if args.inference_pipeline == "kv_cache":
+        kwargs["ignore_neighbors"] = args.ignore_neighbors
         latents = pipe.denoise_to_latents(**kwargs)
         if not save_outputs:
             pipe.clear_inference_caches()
@@ -949,6 +950,11 @@ def add_inference_args(parser: argparse.ArgumentParser) -> None:
             "Maximum neighbor RGB frames to VAE-encode at once. Defaults to encoding all neighbors "
             "together for speed - set to 1 on memory-constrained runs."
         ),
+    )
+    parser.add_argument(
+        "--ignore_neighbors",
+        action="store_true",
+        help="Zero the reference-view (neighbor) branch at inference, as training does when it drops neighbors.",
     )
     parser.add_argument(
         "--output_suffix",

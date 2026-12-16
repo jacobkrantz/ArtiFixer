@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import torch
 
-from model_eval.run_inference import parse_args
+from model_eval.run_inference import ArtiFixerCorrector, parse_args
 from model_training.pipeline.kv_cache_pipeline import ArtifixerKvCachePipeline
 
 
@@ -67,6 +67,17 @@ class KvCacheIgnoreNeighborsTests(unittest.TestCase):
                 "--split_path", "s.json", "--render_trajectory", "trajectory"]
         self.assertFalse(parse_args(base).ignore_neighbors)
         self.assertTrue(parse_args([*base, "--ignore_neighbors"]).ignore_neighbors)
+
+
+    def test_corrector_requires_an_explicit_ignore_neighbors(self) -> None:
+        class Probe(ArtiFixerCorrector):
+            def __init__(self, args, *, fp8_ckpt=None):
+                self.args = args
+
+        with self.assertRaises(TypeError):
+            Probe.for_reconstructed_colmap("x.pt")
+        self.assertTrue(Probe.for_reconstructed_colmap("x.pt", ignore_neighbors=True).args.ignore_neighbors)
+        self.assertFalse(Probe.for_reconstructed_colmap("x.pt", ignore_neighbors=False).args.ignore_neighbors)
 
 
 if __name__ == "__main__":

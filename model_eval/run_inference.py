@@ -822,9 +822,13 @@ class ArtiFixerCorrector:
         self.vae_temporal_scale = pipe.vae.config.scale_factor_temporal
 
     @classmethod
-    def for_reconstructed_colmap(cls, checkpoint_pt, *, fp8_ckpt: str | None = None,
+    def for_reconstructed_colmap(cls, checkpoint_pt, *, ignore_neighbors: bool, fp8_ckpt: str | None = None,
                                  num_inference_steps: int = 4, inference_pipeline: str = "kv_cache"):
         """Build a corrector for the reconstructed_colmap trajectory path.
+
+        ignore_neighbors is required: True drops the reference views (the output callers got before
+        the keyword fix, when show_progress landed in that slot), False uses them. Requiring it makes a
+        caller written before that fix fail here instead of silently switching reference views on.
 
         split_path/save_dir are dummies here (required by the CLI parser) — they are overridden on
         every `correct_split` call. --save_frame_outputs_only skips the comparison-video encode (an
@@ -839,6 +843,7 @@ class ArtiFixerCorrector:
             "--num_inference_steps", str(num_inference_steps),
             "--save_frame_outputs_only",
             "--skip_rendered_frames",
+            *(["--ignore_neighbors"] if ignore_neighbors else []),
         ])
         return cls(args, fp8_ckpt=fp8_ckpt)
 
